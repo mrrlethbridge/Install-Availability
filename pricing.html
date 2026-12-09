@@ -47,7 +47,7 @@
   <div class="box">
     <h2 style="margin-top:0">Enter PIN</h2>
     <input id="pin" type="password" inputmode="numeric" autocomplete="off">
-    <button onclick="checkPin()">Open</button>
+    <button id="gateBtn">Open</button>
     <div class="err" id="pinErr"></div>
   </div>
 </div>
@@ -85,7 +85,7 @@
 
 <script>
 /* ===== SETTINGS ===== */
-const PIN  = "454545";      // change to the same PIN as the availability page
+const PIN_CHECK = {salt:"K/D3GqZplifkwnQ52DIS/w==", iter:200000, hash:"A6Ylj1CA8N7kkIUrBrc1B5QEKuBEmQeeGn45qJoiZmw="}; // same PIN as the availability page (not stored in plain text)
 const RATE = 395;         // $ per hour
 const MARKUP_ABOVE_TOP = 1.4; // above the top band: cost x 1.4, rounded up to $5
 const HOURS = [1,1.5,2,2.5,3,3.5,4,5,6,7,8,10,12,14,16,20,24,32,40];
@@ -130,16 +130,28 @@ function calc(){
   document.getElementById("lbl").textContent = hrs === 1 ? "Minimum charge" : "";
 }
 
-function checkPin(){
-  if(document.getElementById("pin").value === PIN){
-    try{ sessionStorage.setItem("mr_pin_ok","1"); }catch(e){}
-    document.getElementById("gate").remove();
+async function pinOk(pin){
+  try{
+    const enc=new TextEncoder(), salt=Uint8Array.from(atob(PIN_CHECK.salt),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveBits"]);
+    const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:PIN_CHECK.iter,hash:"SHA-256"},key,256));
+    return btoa(String.fromCharCode(...bits))===PIN_CHECK.hash;
+  }catch(e){ return false; }
+}
+async function checkPin(pin, saved){
+  if(await pinOk(pin)){
+    try{ localStorage.setItem("ia_pin",pin); }catch(e){}
+    const g=document.getElementById("gate"); if(g) g.remove();
   } else {
-    document.getElementById("pinErr").textContent = "Wrong PIN";
+    try{ localStorage.removeItem("ia_pin"); }catch(e){}
+    document.getElementById("gate").style.visibility="visible";
+    document.getElementById("pinErr").textContent = saved ? "The PIN has changed. Ask Tim or Kevin for the new one." : "Wrong PIN";
   }
 }
-document.getElementById("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") checkPin(); });
-try{ if(sessionStorage.getItem("mr_pin_ok")==="1") document.getElementById("gate").remove(); }catch(e){}
+document.getElementById("gateBtn").addEventListener("click",()=>checkPin(document.getElementById("pin").value.trim(),false));
+document.getElementById("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") checkPin(document.getElementById("pin").value.trim(),false); });
+{ let saved=null; try{ saved=localStorage.getItem("ia_pin"); }catch(e){}
+  if(saved){ document.getElementById("gate").style.visibility="hidden"; checkPin(saved,true); } }
 
 ["hrs","cost"].forEach(id=>document.getElementById(id).addEventListener("input",calc));
 calc();
