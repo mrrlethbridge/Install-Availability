@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing Matrix 2026 – Mr. Rooter Lethbridge</title>
+<meta name="claude:search" content="A PIN-protected plumbing pricing matrix for sales technicians. Enter job hours and cost of materials to get a flat-rate price, shown as one large price. Navy header, red accents, built for phones. Also called a flat-rate price sheet or labour and materials matrix.">
+<style>
+  :root{--ink:#14213d;--muted:#5b6475;--line:#dde2ea;--bg:#f5f7fa;--card:#fff;--accent:#c8102e;--accent-soft:#fdecef;--hl:#fff4c2}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--ink);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0}
+  header .sub{font-size:13px;opacity:.8}
+  nav a{color:#fff;font-size:14px;margin-left:14px;opacity:.85;text-decoration:none}
+  nav a.on{opacity:1;border-bottom:2px solid var(--accent)}
+  main{max-width:1200px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .calc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+  input{width:100%;font-size:20px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+  .result{grid-column:1/-1;background:var(--accent-soft);border-radius:10px;padding:18px;text-align:center}
+  .result .lbl{font-size:15px;font-weight:600;color:var(--ink);min-height:20px;margin-bottom:4px}
+  .result .price{font-size:44px;font-weight:700;color:var(--accent)}
+  .result .break{font-size:13px;color:var(--muted)}
+  .note{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .tablewrap{overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+  table{border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+  thead th{position:sticky;top:0;background:var(--ink);color:#fff;z-index:2;font-weight:600}
+  tbody th{position:sticky;left:0;background:#eef1f6;text-align:left;z-index:1;font-weight:600}
+  thead th:first-child{left:0;z-index:3;text-align:left}
+  tbody tr:nth-child(even) td{background:#fafbfd}
+  td.hl,th.hl{background:var(--hl)!important;color:var(--ink)}
+  td.hit{background:var(--accent)!important;color:#fff;font-weight:700}
+  .std{font-size:14px;margin:0 0 10px}
+  #gate{position:fixed;inset:0;background:var(--ink);display:flex;align-items:center;justify-content:center;z-index:10}
+  #gate .box{background:#fff;border-radius:12px;padding:24px;width:min(320px,90vw);text-align:center}
+  #gate button{margin-top:12px;width:100%;font-size:16px;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff}
+  #gate .err{color:var(--accent);font-size:13px;min-height:18px;margin-top:6px}
+  @media(max-width:600px){.calc{grid-template-columns:1fr}.result .price{font-size:28px}}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <h2 style="margin-top:0">Enter PIN</h2>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <button onclick="checkPin()">Open</button>
+    <div class="err" id="pinErr"></div>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1>Pricing Matrix 2026</h1>
+    <div class="sub">Mr. Rooter Lethbridge</div>
+  </div>
+  <nav>
+    <a href="index.html">Install availability</a>
+    <a href="pricing.html" class="on">Pricing</a>
+  </nav>
+</header>
+
+<main style="max-width:560px">
+  <section class="card">
+    <div class="calc">
+      <div>
+        <label for="hrs">Hours (half-hour steps)</label>
+        <input id="hrs" type="number" min="1" step="0.5" value="1" inputmode="decimal">
+      </div>
+      <div>
+        <label for="cost">Cost of materials ($)</label>
+        <input id="cost" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+      </div>
+      <div class="result">
+        <div class="lbl" id="lbl"></div>
+        <div class="price" id="price">$395.00</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ===== SETTINGS ===== */
+const PIN  = "454545";      // change to the same PIN as the availability page
+const RATE = 395;         // $ per hour
+const MARKUP_ABOVE_TOP = 1.4; // above the top band: cost x 1.4, rounded up to $5
+const HOURS = [1,1.5,2,2.5,3,3.5,4,5,6,7,8,10,12,14,16,20,24,32,40];
+
+/* Parts bands: [top of band, parts sell price].
+   Up to $1,000 is copied exactly from the 2026 sheet.
+   Above $1,000 is 1.4 x top of band, rounded to $5 (same as the $500 to $1,000 bands). */
+const BANDS = [
+  [2,10],[5,20],[10,30],[25,50],[50,100],[75,125],[100,150],[125,175],[150,210],
+  [175,250],[200,290],[250,350],[300,425],[350,500],[400,575],[450,640],[500,700],
+  [600,850],[700,980],[800,1125],[900,1260],[1000,1400],
+  [1250,1750],[1500,2100],[1750,2450],[2000,2800],[2500,3500],[3000,4200],
+  [3500,4900],[4000,5600],[4500,6300],[5000,7000],[6000,8400],[7000,9800],
+  [8000,11200],[9000,12600],[10000,14000]
+];
+/* ==================== */
+
+const fmt = n => "$" + n.toLocaleString("en-CA",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0 = n => "$" + n.toLocaleString("en-CA");
+const hrLabel = h => h + (h===1 ? " hr" : " hrs");
+
+function partsPrice(cost){
+  if(!(cost > 0)) return {sell:0, band:"no materials"};
+  for(let i=0;i<BANDS.length;i++){
+    const [top,sell] = BANDS[i];
+    if(cost <= top){
+      const low = i===0 ? 0 : BANDS[i-1][0];
+      return {sell, band: i===0 ? "up to "+fmt0(top) : fmt0(low)+" to "+fmt0(top), row:i};
+    }
+  }
+  return {sell: Math.ceil(cost*MARKUP_ABOVE_TOP/5)*5, band:"over "+fmt0(BANDS[BANDS.length-1][0])+" (cost x "+MARKUP_ABOVE_TOP+")"};
+}
+
+function calc(){
+  let hrs = parseFloat(document.getElementById("hrs").value);
+  if(!(hrs>=1)) hrs = 1;
+  hrs = Math.round(hrs*2)/2;
+  const cost = parseFloat(document.getElementById("cost").value) || 0;
+  const p = partsPrice(cost);
+  const labour = RATE*hrs;
+  document.getElementById("price").textContent = fmt(labour + p.sell);
+  document.getElementById("lbl").textContent = hrs === 1 ? "Minimum charge" : "";
+}
+
+function checkPin(){
+  if(document.getElementById("pin").value === PIN){
+    try{ sessionStorage.setItem("mr_pin_ok","1"); }catch(e){}
+    document.getElementById("gate").remove();
+  } else {
+    document.getElementById("pinErr").textContent = "Wrong PIN";
+  }
+}
+document.getElementById("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") checkPin(); });
+try{ if(sessionStorage.getItem("mr_pin_ok")==="1") document.getElementById("gate").remove(); }catch(e){}
+
+["hrs","cost"].forEach(id=>document.getElementById(id).addEventListener("input",calc));
+calc();
+</script>
+</body>
+</html>
