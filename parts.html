@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parts Search – Mr. Rooter Lethbridge</title>
+<meta name="claude:search" content="A PIN-protected parts lookup page for plumbing technicians. Type a part once, then tap a supplier button to open that search at a wholesaler or a big-box store. Navy header, red accents, large phone-friendly buttons. Also called a parts finder or supplier search launcher.">
+<style>
+  :root{--ink:#14213d;--muted:#5b6475;--line:#dde2ea;--bg:#f5f7fa;--card:#fff;--accent:#c8102e;--accent-soft:#fdecef}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--ink);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0}
+  header .sub{font-size:13px;opacity:.8}
+  nav a{color:#fff;font-size:14px;margin-left:14px;opacity:.85;text-decoration:none}
+  nav a.on{opacity:1;border-bottom:2px solid var(--accent)}
+  main{max-width:560px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+  .q{position:relative}
+  .q input{width:100%;font-size:20px;padding:12px 44px 12px 12px;border:1px solid var(--line);border-radius:8px}
+  .q button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;color:var(--muted);width:36px;height:36px;cursor:pointer}
+  .recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .recent button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink)}
+  h2{font-size:15px;margin:0 0 4px}
+  .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid a{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:10px 12px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:16px}
+  .grid a small{font-weight:400;font-size:12px;opacity:.8;margin-top:2px}
+  .grid.retail a{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+  .grid a.off{opacity:.4;pointer-events:none}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;display:none}
+  #gate{position:fixed;inset:0;background:var(--ink);display:flex;align-items:center;justify-content:center;z-index:10}
+  #gate .box{background:#fff;border-radius:12px;padding:24px;width:min(320px,90vw);text-align:center}
+  #gate input{width:100%;font-size:20px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+  #gate button{margin-top:12px;width:100%;font-size:16px;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff}
+  #gate .err{color:var(--accent);font-size:13px;min-height:18px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <h2 style="margin-top:0;font-size:22px">Enter PIN</h2>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <button id="gateBtn">Open</button>
+    <div class="err" id="pinErr"></div>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1>Parts Search</h1>
+    <div class="sub">Mr. Rooter Lethbridge</div>
+  </div>
+  <nav>
+    <a href="index.html">Install availability</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="parts.html" class="on">Parts</a>
+  </nav>
+</header>
+
+<main>
+  <section class="card">
+    <label for="q">What part are you looking for?</label>
+    <div class="q">
+      <input id="q" type="search" placeholder="e.g. 3/4 ball valve" autocomplete="off" enterkeyhint="search">
+      <button id="clear" aria-label="Clear">×</button>
+    </div>
+    <div class="recent" id="recent"></div>
+  </section>
+
+  <section class="card">
+    <h2>Wholesalers</h2>
+    <p class="hint">Shows our account pricing and branch stock. Sign in with your own login the first time.</p>
+    <div class="grid" id="whole"></div>
+  </section>
+
+  <section class="card">
+    <h2>Retail stores</h2>
+    <p class="hint">Pick the Lethbridge store the first time and it shows what's in stock there.</p>
+    <div class="grid retail" id="retail"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== SUPPLIERS =====
+   url(q) builds the search address. copy:true means the site has no search address yet:
+   the button copies the search and opens the site so the tech can paste it. */
+const PIN_CHECK = {salt:"K/D3GqZplifkwnQ52DIS/w==", iter:200000, hash:"A6Ylj1CA8N7kkIUrBrc1B5QEKuBEmQeeGn45qJoiZmw="};
+const WHOLESALE = [
+  {name:"Wolseley",        url:q=>"https://www.wolseleyexpress.com/en/search?q="+encodeURIComponent(q)},
+  {name:"Emco",            url:q=>"https://shop.emco.ca/shop_/-/o/category/all/ecom-search/"+encodeURIComponent(q)},
+  {name:"Andrew Sheret",   url:q=>"https://www.sheret.com/account/catalog/categories?query="+encodeURIComponent(q)},
+  {name:"Bartle & Gibson", url:q=>"https://www.bartlegibson.com/", copy:true, note:"Copies search, opens site"}
+];
+const RETAIL = [
+  {name:"Home Depot",    url:q=>"https://www.homedepot.ca/search?q="+encodeURIComponent(q)},
+  {name:"Rona",          url:q=>"https://www.rona.ca/en/search?q="+encodeURIComponent(q)},
+  {name:"Home Hardware", url:q=>"https://www.homehardware.ca/en/search?query="+encodeURIComponent(q)}
+];
+/* ===================== */
+
+const $ = id => document.getElementById(id);
+const qBox = $("q");
+
+function buttons(list, el){
+  el.innerHTML = list.map((s,i)=>`<a target="_blank" rel="noopener" data-i="${i}"><span></span><small>${s.note||"Tap to search"}</small></a>`).join("");
+  [...el.children].forEach((a,i)=>{
+    a.querySelector("span").textContent = list[i].name;
+    a.addEventListener("click", ()=>{
+      const q = qBox.value.trim();
+      saveRecent(q);
+      if(list[i].copy && q){
+        try{ navigator.clipboard.writeText(q).then(()=>toast("Copied “"+q+"”. Paste it into their search.")); }catch(e){}
+      }
+    });
+  });
+}
+function update(){
+  const q = qBox.value.trim();
+  [[WHOLESALE,$("whole")],[RETAIL,$("retail")]].forEach(([list,el])=>{
+    [...el.children].forEach((a,i)=>{
+      a.href = list[i].url(q);
+      a.classList.toggle("off", !q);
+    });
+  });
+}
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display="none",3000); }
+
+function getRecent(){ try{ return JSON.parse(localStorage.getItem("parts_recent")||"[]"); }catch(e){ return []; } }
+function saveRecent(q){
+  if(!q) return;
+  const r = [q, ...getRecent().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6);
+  try{ localStorage.setItem("parts_recent", JSON.stringify(r)); }catch(e){}
+  showRecent();
+}
+function showRecent(){
+  const el=$("recent"); el.innerHTML="";
+  getRecent().forEach(q=>{
+    const b=document.createElement("button"); b.textContent=q;
+    b.addEventListener("click",()=>{ qBox.value=q; update(); });
+    el.appendChild(b);
+  });
+}
+
+buttons(WHOLESALE,$("whole"));
+buttons(RETAIL,$("retail"));
+qBox.addEventListener("input",update);
+qBox.addEventListener("keydown",e=>{ if(e.key==="Enter"){ qBox.blur(); saveRecent(qBox.value.trim()); } });
+$("clear").addEventListener("click",()=>{ qBox.value=""; update(); qBox.focus(); });
+update(); showRecent();
+
+/* ===== PIN (same as the other pages) ===== */
+async function pinOk(pin){
+  try{
+    const enc=new TextEncoder(), salt=Uint8Array.from(atob(PIN_CHECK.salt),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveBits"]);
+    const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:PIN_CHECK.iter,hash:"SHA-256"},key,256));
+    return btoa(String.fromCharCode(...bits))===PIN_CHECK.hash;
+  }catch(e){ return false; }
+}
+async function checkPin(pin, saved){
+  if(await pinOk(pin)){
+    try{ localStorage.setItem("ia_pin",pin); }catch(e){}
+    const g=$("gate"); if(g) g.remove();
+  } else {
+    try{ localStorage.removeItem("ia_pin"); }catch(e){}
+    $("gate").style.visibility="visible";
+    $("pinErr").textContent = saved ? "The PIN has changed. Ask Tim or Kevin for the new one." : "Wrong PIN";
+  }
+}
+$("gateBtn").addEventListener("click",()=>checkPin($("pin").value.trim(),false));
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") checkPin($("pin").value.trim(),false); });
+{ let saved=null; try{ saved=localStorage.getItem("ia_pin"); }catch(e){}
+  if(saved){ $("gate").style.visibility="hidden"; checkPin(saved,true); } }
+</script>
+</body>
+</html>
