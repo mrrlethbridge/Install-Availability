@@ -29,6 +29,8 @@
   .grid a small{font-weight:400;font-size:12px;opacity:.8;margin-top:2px}
   .grid.retail a{background:#fff;color:var(--ink);border:2px solid var(--ink)}
   .grid a.off{opacity:.4;pointer-events:none}
+  .steps{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.5}
+  .lens{display:block;text-align:center;padding:14px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;font-size:17px;text-decoration:none}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;display:none}
   #gate{position:fixed;inset:0;background:var(--ink);display:flex;align-items:center;justify-content:center;z-index:10}
   #gate .box{background:#fff;border-radius:12px;padding:24px;width:min(320px,90vw);text-align:center}
@@ -71,8 +73,18 @@
   </section>
 
   <section class="card">
+    <h2>Not sure what the part is?</h2>
+    <ol class="steps">
+      <li>Tap <b>Identify by photo</b>, then tap the <b>camera icon</b> in Google's search bar.</li>
+      <li>Take a photo of the part (or pick one from your photos).</li>
+      <li>Copy the part name or model number Google finds, come back here and paste it in the box above.</li>
+    </ol>
+    <a class="lens" href="https://www.google.com/imghp" target="_blank" rel="noopener">Identify by photo</a>
+  </section>
+
+  <section class="card">
     <h2>Wholesalers</h2>
-    <p class="hint">Shows our account pricing and branch stock. Sign in with your own login the first time.</p>
+    <p class="hint">Shows our account pricing and branch stock. Sign in to each one once on your phone first; after that the buttons go straight to results.</p>
     <div class="grid" id="whole"></div>
   </section>
 
@@ -92,7 +104,7 @@
 const PIN_CHECK = {salt:"K/D3GqZplifkwnQ52DIS/w==", iter:200000, hash:"A6Ylj1CA8N7kkIUrBrc1B5QEKuBEmQeeGn45qJoiZmw="};
 const WHOLESALE = [
   {name:"Wolseley",        url:q=>"https://www.wolseleyexpress.com/en/search?q="+encodeURIComponent(q)},
-  {name:"Emco",            url:q=>"https://shop.emco.ca/shop_/-/o/category/all/ecom-search/"+encodeURIComponent(q)},
+  {name:"Emco",            url:q=>"https://shop.emco.ca/shop_/-/o/category/all/ecom-search/"+encodeURIComponent(q), note:"“Not Found”? Sign in first"},
   {name:"Andrew Sheret",   url:q=>"https://www.sheret.com/account/catalog/categories?query="+encodeURIComponent(q)},
   {name:"Bartle & Gibson", url:q=>"https://www.bartlegibson.com/", copy:true, note:"Copies search, opens site"}
 ];
