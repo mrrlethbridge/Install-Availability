@@ -267,16 +267,16 @@ function aiRender(r){
     ${checks.length?`<h4>Check before buying</h4><ul>${checks.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}
     ${r.better_photo_tip?`<h4>Better photo</h4><p class="warn" style="background:#fff;padding:0">${esc(r.better_photo_tip)}</p>`:""}
     ${alts.length?`<h4>Could also be</h4><div class="alts">${alts.map((a,i)=>`<button data-a="${i}">${esc(a.name)}</button>`).join("")}</div>`:""}
-    <div class="row2" style="margin-top:14px">
+    ${r.search_query?`<div class="row2" style="margin-top:14px">
       <button class="btn1" id="aiUse">See suppliers for “${esc(r.search_query)}”</button>
-    </div>
+    </div>`:""}
     <div class="row2"><button class="btn2" id="aiAgain">New photo</button></div>
   </div>`;
-  $("aiUse").addEventListener("click",()=>useSearch(r.search_query));
+  if(r.search_query) $("aiUse").addEventListener("click",()=>useSearch(r.search_query));
   $("aiOut").querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click",()=>useSearch(alts[+b.dataset.a].search_query)));
   $("aiAgain").addEventListener("click",()=>{ aiShots=[]; $("aiNote").value=""; aiShow("aiOut",false); aiThumbs(); $("aiFile").click(); });
   aiShow("aiOut",true);
-  qBox.value=r.search_query; update();
+  if(r.search_query){ qBox.value=r.search_query; update(); }
 }
 $("aiGo").addEventListener("click", async ()=>{
   if(!aiShots.length) return;
