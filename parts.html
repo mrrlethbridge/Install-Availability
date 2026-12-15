@@ -68,12 +68,12 @@
 <main>
   <section class="card" id="lensCard">
     <h2 style="font-size:18px">Identify a part</h2>
-    <p class="hint">Take a photo and it opens in <b>Google Lens</b>. Use Lens's search bar to add a part number or brand, or ask more. Then come back here to search the suppliers.</p>
-    <form id="lensForm" action="https://lens.google.com/v3/upload" method="post" enctype="multipart/form-data">
-      <input id="lensFile" name="encoded_image" type="file" accept="image/*" capture="environment" hidden>
-    </form>
-    <label class="lens" for="lensFile">📷 Take a photo of the part</label>
-    <p class="fine" id="lensMsg">Not working? <a href="https://lens.google.com/" target="_blank" rel="noopener">Open Google Lens</a> and tap the camera there.</p>
+    <ol class="steps">
+      <li>Tap <b>Open Google Lens</b>, then tap the <b>camera icon</b> in Google's search bar.</li>
+      <li>Take a photo of the part. Use Google's search bar to add a part number or brand, or ask more.</li>
+      <li>Come back here and type or paste the part name below to search the suppliers.</li>
+    </ol>
+    <a class="lens" href="https://www.google.com/imghp" target="_blank" rel="noopener">📷 Open Google Lens</a>
   </section>
 
   <section class="card">
@@ -168,18 +168,6 @@ qBox.addEventListener("input",update);
 qBox.addEventListener("keydown",e=>{ if(e.key==="Enter"){ qBox.blur(); saveRecent(qBox.value.trim()); } });
 $("clear").addEventListener("click",()=>{ qBox.value=""; update(); qBox.focus(); });
 update(); showRecent();
-
-/* ===== GOOGLE LENS =====
-   The photo goes straight from the phone to Google Lens (same tab; Back returns here). */
-$("lensFile").addEventListener("change", e=>{
-  if(!e.target.files || !e.target.files.length) return;
-  const f=$("lensForm");
-  f.action="https://lens.google.com/v3/upload?hl=en&st="+Date.now();
-  $("lensMsg").textContent="Opening Google Lens…";
-  f.submit();
-});
-const lensMsgHTML=$("lensMsg").innerHTML;
-window.addEventListener("pageshow",()=>{ $("lensFile").value=""; $("lensMsg").innerHTML=lensMsgHTML; });
 
 /* ===== PIN (same as the other pages) ===== */
 async function pinOk(pin){
