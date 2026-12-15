@@ -289,7 +289,7 @@ $("aiGo").addEventListener("click", async ()=>{
       body:JSON.stringify({pin, note:$("aiNote").value.trim(), images:aiShots.map(s=>s.split(",")[1])})});
     clearTimeout(t);
     const data=await res.json().catch(()=>({}));
-    if(!res.ok || !data.result) throw new Error(data.error||"Something went wrong. Try again.");
+    if(!res.ok || !data.result) throw new Error((data.error||"Something went wrong. Try again.")+(data.detail?" ("+data.detail+")":""));
     aiRender(data.result);
   }catch(err){
     $("aiErr").textContent = err.name==="AbortError" ? "That took too long. Check signal and try again." :
